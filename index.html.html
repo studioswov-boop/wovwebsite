@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>wovstudios — work over words</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0808;
+    --white: #f5f2ed;
+    --purple: #7c3aed;
+    --purple-light: #a78bfa;
+    --purple-dark: #1a0533;
+    --neon: #c8ff00;
+    --gray: #888;
+    --border: rgba(255,255,255,0.08);
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    width: 12px; height: 12px;
+    background: var(--neon);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.1s ease;
+    mix-blend-mode: difference;
+  }
+  .cursor-follower {
+    width: 36px; height: 36px;
+    border: 1px solid var(--purple);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9998;
+    transition: all 0.15s ease;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 48px;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    background: rgba(10,8,8,0.7);
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 14px;
+    text-decoration: none;
+  }
+  .nav-logo-block {
+    width: 44px; height: 52px;
+    background: var(--purple);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 0;
+  }
+  .nav-logo-block span {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px; color: #fff; line-height: 1.1;
+  }
+  .nav-logo-text { display: flex; flex-direction: column; }
+  .nav-logo-text .wov { font-family: 'Bebas Neue'; font-size: 26px; color: var(--white); letter-spacing: 2px; }
+  .nav-logo-text .studios { font-family: 'DM Sans'; font-size: 11px; color: var(--purple-light); letter-spacing: 4px; }
+  .nav-links { display: flex; gap: 40px; list-style: none; }
+  .nav-links a { font-size: 13px; color: var(--gray); text-decoration: none; letter-spacing: 1px; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--neon); }
+  .nav-cta {
+    background: var(--neon); color: var(--black);
+    padding: 10px 24px; font-size: 13px; font-weight: 700;
+    text-decoration: none; letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .nav-cta:hover { background: var(--purple); color: #fff; }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 140px 48px 80px;
+    position: relative; overflow: hidden;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 12px; letter-spacing: 3px; color: var(--purple-light);
+    text-transform: uppercase; margin-bottom: 40px;
+  }
+  .hero-tag::before {
+    content: ''; width: 32px; height: 1px; background: var(--purple);
+  }
+  .hero-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(80px, 12vw, 160px);
+    line-height: 0.9;
+    letter-spacing: -2px;
+    margin-bottom: 40px;
+  }
+  .hero-headline .line1 { display: block; color: var(--white); }
+  .hero-headline .line2 { display: block; color: var(--purple); }
+  .hero-headline .line3 { display: block; color: var(--neon); -webkit-text-stroke: 0px; }
+
+  .hero-sub {
+    max-width: 500px;
+    font-size: 18px; color: var(--gray); line-height: 1.7;
+    margin-bottom: 50px;
+  }
+  .hero-sub span { color: var(--white); }
+
+  .hero-btns { display: flex; gap: 16px; align-items: center; }
+  .btn-primary {
+    background: var(--neon); color: var(--black);
+    padding: 16px 36px; font-weight: 700; font-size: 14px;
+    text-decoration: none; letter-spacing: 1px;
+    transition: all 0.2s;
+    display: inline-block;
+  }
+  .btn-primary:hover { background: var(--purple); color: #fff; transform: translateY(-2px); }
+  .btn-secondary {
+    color: var(--white); font-size: 14px;
+    text-decoration: none; border-bottom: 1px solid var(--purple);
+    padding-bottom: 4px; letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { color: var(--neon); border-color: var(--neon); }
+
+  /* Floating stat pills */
+  .hero-stats {
+    position: absolute; right: 48px; bottom: 80px;
+    display: flex; flex-direction: column; gap: 16px;
+    align-items: flex-end;
+  }
+  .stat-pill {
+    border: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex; flex-direction: column; align-items: flex-end;
+    backdrop-filter: blur(8px);
+  }
+  .stat-num { font-family: 'Bebas Neue'; font-size: 36px; color: var(--neon); line-height: 1; }
+  .stat-label { font-size: 11px; color: var(--gray); letter-spacing: 2px; margin-top: 2px; }
+
+  /* BG decoration */
+  .hero-bg-circle {
+    position: absolute; width: 600px; height: 600px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 70%);
+    top: -100px; right: -100px; pointer-events: none;
+  }
+  .hero-bg-line {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 1px; background: var(--border);
+  }
+  .ticker {
+    background: var(--purple); padding: 12px 0;
+    overflow: hidden; white-space: nowrap;
+  }
+  .ticker-inner {
+    display: inline-block;
+    animation: ticker 20s linear infinite;
+    font-family: 'Bebas Neue'; font-size: 18px; letter-spacing: 4px; color: var(--neon);
+  }
+  @keyframes ticker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  /* SERVICES */
+  .section { padding: 120px 48px; }
+  .section-tag {
+    font-size: 11px; letter-spacing: 4px; color: var(--purple-light);
+    text-transform: uppercase; margin-bottom: 24px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-tag::after { content: ''; flex: 1; max-width: 60px; height: 1px; background: var(--purple); }
+  .section-title {
+    font-family: 'Bebas Neue'; font-size: clamp(48px, 7vw, 96px);
+    line-height: 0.95; letter-spacing: -1px;
+    margin-bottom: 80px;
+  }
+
+  .services-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    border: 1px solid var(--border);
+  }
+  .service-card {
+    padding: 48px; border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+    transition: background 0.3s;
+  }
+  .service-card:hover { background: rgba(124,58,237,0.06); }
+  .service-card:hover .service-arrow { color: var(--neon); }
+  .service-num {
+    font-family: 'Bebas Neue'; font-size: 64px; color: rgba(124,58,237,0.15);
+    line-height: 1; margin-bottom: 24px;
+    transition: color 0.3s;
+  }
+  .service-card:hover .service-num { color: rgba(200,255,0,0.2); }
+  .service-name {
+    font-family: 'Syne'; font-size: 28px; font-weight: 800;
+    color: var(--white); margin-bottom: 16px;
+  }
+  .service-desc { font-size: 15px; color: var(--gray); line-height: 1.7; margin-bottom: 32px; }
+  .service-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .service-tag {
+    font-size: 11px; color: var(--purple-light);
+    border: 1px solid rgba(124,58,237,0.3);
+    padding: 4px 12px; letter-spacing: 1px;
+  }
+  .service-arrow {
+    position: absolute; top: 48px; right: 48px;
+    font-size: 24px; color: var(--gray);
+    transition: color 0.3s, transform 0.3s;
+  }
+  .service-card:hover .service-arrow { transform: rotate(45deg); }
+
+  /* HOW WE WORK */
+  .process-section { padding: 120px 48px; background: var(--purple-dark); }
+  .process-steps { display: flex; flex-direction: column; gap: 0; margin-top: 80px; }
+  .process-step {
+    display: grid; grid-template-columns: 80px 1fr 1fr;
+    gap: 48px; padding: 48px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    align-items: start;
+  }
+  .step-num { font-family: 'Bebas Neue'; font-size: 48px; color: var(--purple); }
+  .step-title { font-family: 'Syne'; font-size: 24px; font-weight: 800; color: var(--white); margin-bottom: 12px; }
+  .step-desc { font-size: 15px; color: var(--gray); line-height: 1.7; }
+  .step-detail { font-size: 13px; color: rgba(255,255,255,0.3); line-height: 1.8; }
+
+  /* PRICING */
+  .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); margin-top: 80px; }
+  .pricing-card {
+    background: var(--black); padding: 48px 40px;
+    position: relative; transition: background 0.3s;
+  }
+  .pricing-card.featured {
+    background: var(--purple); 
+  }
+  .pricing-card.featured .price-amount { color: var(--neon); }
+  .pricing-card.featured .plan-name { color: var(--neon); }
+  .pricing-badge {
+    position: absolute; top: -1px; right: 40px;
+    background: var(--neon); color: var(--black);
+    font-size: 10px; font-weight: 700; letter-spacing: 2px;
+    padding: 4px 12px;
+  }
+  .plan-name { font-size: 11px; letter-spacing: 4px; color: var(--purple-light); text-transform: uppercase; margin-bottom: 24px; }
+  .price-amount { font-family: 'Bebas Neue'; font-size: 64px; color: var(--white); line-height: 1; }
+  .price-period { font-size: 14px; color: var(--gray); margin-bottom: 40px; }
+  .pricing-features { list-style: none; display: flex; flex-direction: column; gap: 14px; margin-bottom: 40px; }
+  .pricing-features li { font-size: 14px; color: var(--gray); display: flex; align-items: center; gap: 10px; }
+  .pricing-card.featured .pricing-features li { color: rgba(255,255,255,0.8); }
+  .pricing-features li::before { content: '✦'; color: var(--neon); font-size: 10px; }
+  .pricing-btn {
+    display: block; text-align: center; padding: 14px;
+    font-size: 13px; font-weight: 700; letter-spacing: 1px;
+    text-decoration: none; transition: all 0.2s;
+    border: 1px solid var(--border);
+    color: var(--white);
+  }
+  .pricing-card.featured .pricing-btn {
+    background: var(--neon); color: var(--black); border: none;
+  }
+  .pricing-btn:hover { background: var(--neon); color: var(--black); border-color: var(--neon); }
+
+  /* WHY US */
+  .why-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 40px; margin-top: 80px;
+  }
+  .why-card { padding: 40px 0; border-top: 2px solid var(--border); }
+  .why-card:hover { border-color: var(--purple); }
+  .why-icon { font-size: 32px; margin-bottom: 20px; }
+  .why-title { font-family: 'Syne'; font-size: 20px; font-weight: 800; color: var(--white); margin-bottom: 12px; }
+  .why-desc { font-size: 14px; color: var(--gray); line-height: 1.7; }
+
+  /* CTA SECTION */
+  .cta-section {
+    padding: 160px 48px;
+    text-align: center;
+    position: relative; overflow: hidden;
+    border-top: 1px solid var(--border);
+  }
+  .cta-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(124,58,237,0.12) 0%, transparent 70%);
+  }
+  .cta-label { font-size: 11px; letter-spacing: 4px; color: var(--purple-light); text-transform: uppercase; margin-bottom: 32px; }
+  .cta-title {
+    font-family: 'Bebas Neue'; font-size: clamp(64px, 10vw, 130px);
+    line-height: 0.95; margin-bottom: 40px;
+  }
+  .cta-title .t1 { color: var(--white); display: block; }
+  .cta-title .t2 { color: var(--neon); display: block; }
+  .cta-desc { font-size: 18px; color: var(--gray); max-width: 500px; margin: 0 auto 50px; line-height: 1.7; }
+  .cta-contact { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+  /* FOOTER */
+  footer {
+    padding: 60px 48px;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 24px;
+  }
+  .footer-logo { font-family: 'Bebas Neue'; font-size: 28px; color: var(--white); letter-spacing: 2px; }
+  .footer-logo span { color: var(--purple); }
+  .footer-copy { font-size: 12px; color: var(--gray); }
+  .footer-links { display: flex; gap: 24px; }
+  .footer-links a { font-size: 12px; color: var(--gray); text-decoration: none; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--neon); }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .hero-tag { animation: fadeUp 0.6s ease 0.1s both; }
+  .hero-headline { animation: fadeUp 0.6s ease 0.2s both; }
+  .hero-sub { animation: fadeUp 0.6s ease 0.35s both; }
+  .hero-btns { animation: fadeUp 0.6s ease 0.45s both; }
+  .hero-stats { animation: fadeUp 0.6s ease 0.55s both; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--black); }
+  ::-webkit-scrollbar-thumb { background: var(--purple); }
+
+  /* Tablet */
+  @media (max-width: 1024px) {
+    nav { padding: 20px 32px; }
+    .hero { padding: 130px 32px 80px; }
+    .hero-stats { right: 32px; bottom: 60px; }
+    .section { padding: 100px 32px; }
+    .process-section { padding: 100px 32px; }
+    .process-step { grid-template-columns: 60px 1fr; gap: 32px; }
+    .step-detail { display: none; }
+    .pricing-grid { grid-template-columns: 1fr; gap: 1px; }
+    .pricing-card { padding: 40px 32px; }
+    .why-grid { grid-template-columns: repeat(2,1fr); }
+    .cta-section { padding: 120px 32px; }
+    footer { padding: 48px 32px; }
+  }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    body { cursor: auto; }
+    .cursor, .cursor-follower { display: none; }
+
+    nav {
+      padding: 16px 20px;
+      flex-wrap: wrap; gap: 12px;
+    }
+    .nav-links { display: none; }
+    .nav-cta {
+      font-size: 11px; padding: 8px 16px;
+    }
+    .nav-logo-text .wov { font-size: 20px; }
+    .nav-logo-block { width: 36px; height: 44px; }
+    .nav-logo-block span { font-size: 13px; }
+
+    .hero {
+      padding: 110px 20px 60px;
+      min-height: 100svh;
+    }
+    .hero-tag { font-size: 10px; margin-bottom: 24px; }
+    .hero-headline { font-size: clamp(52px, 14vw, 80px); margin-bottom: 24px; }
+    .hero-sub { font-size: 15px; margin-bottom: 32px; }
+    .hero-btns { flex-direction: column; align-items: flex-start; gap: 16px; }
+    .btn-primary { width: 100%; text-align: center; padding: 14px 24px; }
+    .hero-stats { display: none; }
+
+    .ticker { padding: 10px 0; }
+    .ticker-inner { font-size: 14px; }
+
+    .section { padding: 64px 20px; }
+    .section-title { font-size: clamp(40px, 12vw, 64px); margin-bottom: 48px; }
+
+    .services-grid { grid-template-columns: 1fr; }
+    .service-card { padding: 32px 24px; }
+    .service-num { font-size: 48px; margin-bottom: 16px; }
+    .service-name { font-size: 22px; }
+    .service-arrow { top: 28px; right: 24px; }
+
+    .process-section { padding: 64px 20px; }
+    .process-step {
+      grid-template-columns: 48px 1fr;
+      gap: 16px; padding: 32px 0;
+    }
+    .step-num { font-size: 36px; }
+    .step-title { font-size: 20px; }
+    .step-desc { font-size: 14px; }
+    .step-detail { display: none; }
+
+    .pricing-grid { grid-template-columns: 1fr; background: transparent; gap: 16px; }
+    .pricing-card { padding: 32px 24px; border: 1px solid var(--border); }
+    .pricing-card.featured { border-color: var(--purple); }
+    .price-amount { font-size: 52px; }
+
+    .why-grid { grid-template-columns: 1fr; gap: 0; }
+    .why-card { padding: 28px 0; }
+
+    .cta-section { padding: 80px 20px; }
+    .cta-title { font-size: clamp(48px, 14vw, 80px); }
+    .cta-desc { font-size: 15px; }
+    .cta-contact { flex-direction: column; align-items: center; }
+    .cta-contact .btn-primary { width: 100%; text-align: center; }
+
+    footer {
+      flex-direction: column; align-items: flex-start;
+      padding: 40px 20px; gap: 20px;
+    }
+    .footer-links { flex-wrap: wrap; gap: 16px; }
+  }
+
+  /* Small phones */
+  @media (max-width: 380px) {
+    .hero-headline { font-size: 48px; }
+    .nav-logo-text .wov { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-follower" id="cursorFollower"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-block">
+      <span>W</span><span>O</span><span>V</span>
+    </div>
+    <div class="nav-logo-text">
+      <span class="wov">WOVSTUDIOS</span>
+      <span class="studios">WORK OVER WORDS</span>
+    </div>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#services">Services</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <a href="https://wa.me/919521104769" class="nav-cta">GET STARTED →</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-circle"></div>
+  <div class="hero-tag">Social Media Agency — Jaipur, India</div>
+  <h1 class="hero-headline">
+    <span class="line1">YOUR BRAND.</span>
+    <span class="line2">OUR STRATEGY.</span>
+    <span class="line3">REAL RESULTS.</span>
+  </h1>
+  <p class="hero-sub">
+    We don't just post content. We build brands that <span>stop the scroll, earn trust,</span> and turn followers into customers.
+  </p>
+  <div class="hero-btns">
+    <a href="https://wa.me/919521104769" class="btn-primary">DM US ON WHATSAPP</a>
+    <a href="#services" class="btn-secondary">See what we do ↓</a>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-pill">
+      <span class="stat-num">15+</span>
+      <span class="stat-label">PROJECTS DELIVERED</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-num">0→15K</span>
+      <span class="stat-label">FOLLOWERS IN 30 DAYS</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-num">100%</span>
+      <span class="stat-label">ORGANIC. NO ADS.</span>
+    </div>
+  </div>
+  <div class="hero-bg-line"></div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-inner">
+    CONTENT STRATEGY &nbsp;✦&nbsp; REELS EDITING &nbsp;✦&nbsp; BRAND GROWTH &nbsp;✦&nbsp; SOCIAL MEDIA MANAGEMENT &nbsp;✦&nbsp; COPYWRITING &nbsp;✦&nbsp; ANALYTICS &nbsp;✦&nbsp; WORK OVER WORDS &nbsp;✦&nbsp; CONTENT STRATEGY &nbsp;✦&nbsp; REELS EDITING &nbsp;✦&nbsp; BRAND GROWTH &nbsp;✦&nbsp; SOCIAL MEDIA MANAGEMENT &nbsp;✦&nbsp; COPYWRITING &nbsp;✦&nbsp; ANALYTICS &nbsp;✦&nbsp; WORK OVER WORDS &nbsp;✦&nbsp;
+  </div>
+</div>
+
+<!-- SERVICES -->
+<section class="section" id="services">
+  <div class="section-tag">What we do</div>
+  <h2 class="section-title">OUR<br><span style="color:var(--purple)">SERVICES</span></h2>
+  <div class="services-grid">
+    <div class="service-card">
+      <div class="service-num">01</div>
+      <div class="service-name">Content Strategy</div>
+      <p class="service-desc">We research your audience, study your competitors, and build a content plan that actually works — not just looks good.</p>
+      <div class="service-tags">
+        <span class="service-tag">CONTENT CALENDAR</span>
+        <span class="service-tag">AUDIENCE RESEARCH</span>
+        <span class="service-tag">COMPETITOR ANALYSIS</span>
+      </div>
+      <span class="service-arrow">↗</span>
+    </div>
+    <div class="service-card">
+      <div class="service-num">02</div>
+      <div class="service-name">Reels & Video Editing</div>
+      <p class="service-desc">Short-form video that stops the scroll. We shoot, edit, and optimise Reels that get watched, shared, and remembered.</p>
+      <div class="service-tags">
+        <span class="service-tag">REELS EDITING</span>
+        <span class="service-tag">TRENDING AUDIO</span>
+        <span class="service-tag">HOOK CREATION</span>
+      </div>
+      <span class="service-arrow">↗</span>
+    </div>
+    <div class="service-card">
+      <div class="service-num">03</div>
+      <div class="service-name">Design & Branding</div>
+      <p class="service-desc">Posts, carousels, story templates — all designed to look like a brand, not a random feed. Consistency that builds trust.</p>
+      <div class="service-tags">
+        <span class="service-tag">POST DESIGN</span>
+        <span class="service-tag">CAROUSELS</span>
+        <span class="service-tag">BRAND KIT</span>
+      </div>
+      <span class="service-arrow">↗</span>
+    </div>
+    <div class="service-card">
+      <div class="service-num">04</div>
+      <div class="service-name">Growth & Analytics</div>
+      <p class="service-desc">We track what works and kill what doesn't. Monthly reports, real numbers, and a strategy that evolves with your brand.</p>
+      <div class="service-tags">
+        <span class="service-tag">MONTHLY REPORTS</span>
+        <span class="service-tag">GROWTH TRACKING</span>
+        <span class="service-tag">OPTIMISATION</span>
+      </div>
+      <span class="service-arrow">↗</span>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section class="process-section" id="process">
+  <div class="section" style="padding: 0 0 80px 0;">
+    <div class="section-tag" style="color:var(--purple-light)">How it works</div>
+    <h2 class="section-title">OUR<br><span style="color:var(--neon)">PROCESS</span></h2>
+    <div class="process-steps">
+      <div class="process-step">
+        <div class="step-num">01</div>
+        <div>
+          <div class="step-title">Discovery Call</div>
+          <div class="step-desc">We hop on a 30-min call to understand your brand, goals, and current situation. No sales pitch — just honest conversation.</div>
+        </div>
+        <div class="step-detail">Takes 30 minutes<br>Free of charge<br>No commitment needed</div>
+      </div>
+      <div class="process-step">
+        <div class="step-num">02</div>
+        <div>
+          <div class="step-title">Strategy Build</div>
+          <div class="step-desc">We research your audience and competitors, then build a custom content strategy and brand guide specifically for you.</div>
+        </div>
+        <div class="step-detail">Week 1<br>Content calendar<br>Brand guidelines</div>
+      </div>
+      <div class="process-step">
+        <div class="step-num">03</div>
+        <div>
+          <div class="step-title">Content Creation</div>
+          <div class="step-desc">We create, design, and edit all content — posts, reels, carousels, captions. You review and approve before anything goes live.</div>
+        </div>
+        <div class="step-detail">Week 2 onwards<br>Full approval process<br>Revisions included</div>
+      </div>
+      <div class="process-step">
+        <div class="step-num">04</div>
+        <div>
+          <div class="step-title">Publish & Grow</div>
+          <div class="step-desc">We publish at peak times, engage with your audience, and track every metric — then optimise based on what's actually working.</div>
+        </div>
+        <div class="step-detail">Ongoing<br>Monthly reports<br>Strategy updates</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="section" id="pricing">
+  <div class="section-tag">Investment</div>
+  <h2 class="section-title">SIMPLE<br><span style="color:var(--purple)">PRICING</span></h2>
+  <div class="pricing-grid">
+    <div class="pricing-card">
+      <div class="plan-name">Starter</div>
+      <div class="price-amount">₹5K</div>
+      <div class="price-period">per month</div>
+      <ul class="pricing-features">
+        <li>8 posts per month</li>
+        <li>Basic content strategy</li>
+        <li>Caption writing</li>
+        <li>1 reel per month</li>
+        <li>Monthly report</li>
+      </ul>
+      <a href="https://wa.me/919521104769" class="pricing-btn">GET STARTED</a>
+    </div>
+    <div class="pricing-card featured">
+      <div class="pricing-badge">MOST POPULAR</div>
+      <div class="plan-name">Growth</div>
+      <div class="price-amount">₹10K</div>
+      <div class="price-period">per month</div>
+      <ul class="pricing-features">
+        <li>15 posts per month</li>
+        <li>Full content strategy</li>
+        <li>Caption writing</li>
+        <li>4 reels per month</li>
+        <li>Story content</li>
+        <li>Monthly analytics report</li>
+      </ul>
+      <a href="https://wa.me/919521104769" class="pricing-btn">GET STARTED</a>
+    </div>
+    <div class="pricing-card">
+      <div class="plan-name">Full Management</div>
+      <div class="price-amount">₹18K</div>
+      <div class="price-period">per month</div>
+      <ul class="pricing-features">
+        <li>Daily posting</li>
+        <li>Complete brand management</li>
+        <li>8+ reels per month</li>
+        <li>DM handling</li>
+        <li>Ad campaign support</li>
+        <li>Bi-weekly strategy calls</li>
+      </ul>
+      <a href="https://wa.me/919521104769" class="pricing-btn">GET STARTED</a>
+    </div>
+  </div>
+</section>
+
+<!-- WHY US -->
+<section class="section" style="padding-top:0;">
+  <div class="section-tag">Why wovstudios</div>
+  <h2 class="section-title">WHY<br><span style="color:var(--neon)">CHOOSE US</span></h2>
+  <div class="why-grid">
+    <div class="why-card">
+      <div class="why-icon">🎯</div>
+      <div class="why-title">Strategy First</div>
+      <p class="why-desc">We don't post randomly. Every piece of content has a purpose — to attract, educate, or convert your ideal client.</p>
+    </div>
+    <div class="why-card">
+      <div class="why-icon">⚡</div>
+      <div class="why-title">No Fluff</div>
+      <p class="why-desc">We're not here to impress you with fancy words. We focus on work that moves the needle — content that performs.</p>
+    </div>
+    <div class="why-card">
+      <div class="why-icon">📊</div>
+      <div class="why-title">Real Numbers</div>
+      <p class="why-desc">Monthly reports with real data. You always know what's working, what's not, and what we're doing about it.</p>
+    </div>
+    <div class="why-card">
+      <div class="why-icon">🤝</div>
+      <div class="why-title">We're Your Team</div>
+      <p class="why-desc">Not a vendor. A partner. We treat your brand like it's ours — because your growth is our reputation.</p>
+    </div>
+    <div class="why-card">
+      <div class="why-icon">🔥</div>
+      <div class="why-title">Trending Always</div>
+      <p class="why-desc">We stay on top of what's working on Instagram right now — trends, audio, formats — so you never fall behind.</p>
+    </div>
+    <div class="why-card">
+      <div class="why-icon">💬</div>
+      <div class="why-title">Always Reachable</div>
+      <p class="why-desc">WhatsApp, calls, DMs — we're accessible. No waiting days for a reply. You're never left in the dark.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="contact">
+  <div class="cta-bg"></div>
+  <div style="position:relative;">
+    <div class="cta-label">Ready to grow?</div>
+    <h2 class="cta-title">
+      <span class="t1">LET'S BUILD</span>
+      <span class="t2">YOUR BRAND.</span>
+    </h2>
+    <p class="cta-desc">We're currently accepting 2 new clients. If you're serious about growing your brand on social media — let's talk.</p>
+    <div class="cta-contact">
+      <a href="https://wa.me/919521104769" class="btn-primary">WHATSAPP US NOW</a>
+      <a href="mailto:studioswov@gmail.com" class="btn-secondary">studioswov@gmail.com</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">WOV<span>STUDIOS</span></div>
+  <div class="footer-copy">© 2026 wovstudios. All rights reserved. Jaipur, India.</div>
+  <div class="footer-links">
+    <a href="#">Instagram</a>
+    <a href="#">WhatsApp</a>
+    <a href="#">Privacy</a>
+  </div>
+</footer>
+
+<script>
+  const cursor = document.getElementById('cursor');
+  const follower = document.getElementById('cursorFollower');
+  let mx = 0, my = 0, fx = 0, fy = 0;
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx - 6 + 'px';
+    cursor.style.top = my - 6 + 'px';
+  });
+  function animateFollower() {
+    fx += (mx - fx) * 0.12;
+    fy += (my - fy) * 0.12;
+    follower.style.left = fx - 18 + 'px';
+    follower.style.top = fy - 18 + 'px';
+    requestAnimationFrame(animateFollower);
+  }
+  animateFollower();
+
+  // Hover effect on interactive elements
+  document.querySelectorAll('a, button').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cursor.style.transform = 'scale(2)';
+      follower.style.transform = 'scale(1.5)';
+    });
+    el.addEventListener('mouseleave', () => {
+      cursor.style.transform = 'scale(1)';
+      follower.style.transform = 'scale(1)';
+    });
+  });
+</script>
+</body>
+</html>
